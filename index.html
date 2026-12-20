@@ -149,6 +149,67 @@
         tr.group-header:hover td {
             background-color: #252529;
         }
+
+        /* --- RECENT FEED (TEXT-LIKE FORMAT) --- */
+        .recent-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+            margin-bottom: 20px;
+        }
+        .recent-item {
+            padding: 12px 16px;
+            background-color: #222226;
+            border: 1px solid var(--border-color);
+            border-left: 3px solid var(--border-color);
+            border-radius: 8px;
+            line-height: 1.5;
+            font-size: 15px;
+            color: var(--text-main);
+            transition: background-color 0.15s;
+        }
+        .recent-item:hover {
+            background-color: #26262b;
+        }
+        .recent-item.wr-highlight {
+            border-left: 4px solid var(--gold-color);
+            background: linear-gradient(90deg, rgba(250, 204, 21, 0.10) 0%, rgba(34, 34, 38, 1) 55%);
+        }
+        .recent-item.unavailable {
+            opacity: 0.45;
+        }
+        .rec-player {
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .rec-race {
+            font-weight: 600;
+            color: #c7d2fe;
+        }
+        .rec-time {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 600;
+            color: #a5b4fc;
+        }
+        .rec-rank {
+            font-weight: 700;
+            color: #e5e7eb;
+        }
+        .rec-rank.first {
+            color: var(--gold-color);
+        }
+        .rec-date {
+            font-style: italic;
+            color: var(--text-muted);
+            font-size: 14px;
+            margin: 0 4px;
+        }
+        .recent-item .proof-link,
+        .recent-item .no-proof {
+            margin-left: 6px;
+            white-space: nowrap;
+        }
         
         .no-data {
             text-align: center;
@@ -214,21 +275,7 @@
     <!-- RECENT TAB -->
     <div id="recent-tab" class="panel">
         <div class="section-title">Recent Records</div>
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Race Track</th>
-                        <th>Player</th>
-                        <th>Rank</th>
-                        <th>Time</th>
-                        <th>Date</th>
-                        <th>Vehicle</th>
-                    </tr>
-                </thead>
-                <tbody id="recentBody"></tbody>
-            </table>
-        </div>
+        <div id="recentFeed" class="recent-feed"></div>
     </div>
 
     <!-- LEADERBOARD TAB -->
@@ -448,6 +495,15 @@
         return new Date(dateStr); // Fallback
     }
 
+    function getDaysAgoText(dateStr) {
+        const recordDate = parseCustomDate(dateStr);
+        const now = new Date();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const recordMidnight = new Date(recordDate.getFullYear(), recordDate.getMonth(), recordDate.getDate());
+        const diffDays = Math.floor((todayMidnight - recordMidnight) / (1000 * 60 * 60 * 24));
+        return Math.max(0, diffDays);
+    }
+
     function parseCSV(text) {
         let lines = text.split(/\r\n|\n/);
         if (lines.length === 0 || !lines[0]) return [];
@@ -565,13 +621,13 @@
         return `<a class="proof-link" href="${proofUrl}" target="_blank" rel="noopener noreferrer">Watch Video ↗</a>`;
     }
 
-    // --- RECENT TAB ---
+    // --- RECENT TAB (TEXT-LIKE FEED FORMAT) ---
     function renderRecentTab() {
-        const recentBody = document.getElementById('recentBody');
+        const recentFeed = document.getElementById('recentFeed');
         const validRecords = rawRecords.filter(r => r.Race && r.Race !== "Race" && r.Player && r.Date);
 
         if (validRecords.length === 0) {
-            recentBody.innerHTML = `<tr><td colspan="6" class="no-data">No recent records found.</td></tr>`;
+            recentFeed.innerHTML = `<div class="no-data">No recent records found.</div>`;
             return;
         }
 
@@ -589,22 +645,28 @@
 
         const top20 = sortedRecent.slice(0, 20);
 
-        recentBody.innerHTML = top20.map(r => {
+        recentFeed.innerHTML = top20.map(r => {
             const rank = getPlayerRank(r.Race, r.Vehicle, r.Player);
             const rankText = rank !== null ? `#${rank}` : '-';
+            const daysAgo = getDaysAgoText(r.Date);
             const isAvailable = String(r.Availability).trim().toUpperCase() !== 'FALSE';
-            const rowClass = !isAvailable ? 'class="unavailable"' : '';
-            const rankClass = rank === 1 ? 'class="rank-first"' : '';
+
+            const itemClasses = ['recent-item'];
+            if (rank === 1) itemClasses.push('wr-highlight');
+            if (!isAvailable) itemClasses.push('unavailable');
+
+            const rankClasses = ['rec-rank'];
+            if (rank === 1) rankClasses.push('first');
 
             return `
-                <tr ${rowClass}>
-                    <td>${r.Race}</td>
-                    <td>${r.Player}</td>
-                    <td ${rankClass}><strong>${rankText}</strong></td>
-                    <td>${r.Time}</td>
-                    <td>${r.Date}</td>
-                    <td>${r.Vehicle}</td>
-                </tr>
+                <div class="${itemClasses.join(' ')}">
+                    <span class="rec-player">${r.Player}</span> done
+                    <span class="rec-race">${r.Race}</span> in
+                    <span class="rec-time">${r.Time}</span> reaching
+                    <span class="${rankClasses.join(' ')}">${rankText}</span>!
+                    <span class="rec-date">(${daysAgo} days ago)</span>
+                    ${getProofCell(r.Proof)}
+                </div>
             `;
         }).join('');
     }
