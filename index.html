@@ -13,6 +13,7 @@
             --text-muted: #9ca3af;
             --border-color: #2d2d34;
             --link-color: #3b82f6;
+            --gold-color: #facc15;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -35,6 +36,7 @@
             margin-bottom: 20px;
             border-bottom: 2px solid var(--border-color);
             padding-bottom: 10px;
+            flex-wrap: wrap;
         }
         .tab-btn {
             background: none;
@@ -47,15 +49,48 @@
             border-radius: 6px;
             transition: all 0.2s;
         }
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: #252529;
+        }
         .tab-btn.active {
             background: var(--accent-color);
+            color: white;
+        }
+        .sub-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .sub-tab-btn {
+            background: #252529;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .sub-tab-btn:hover {
+            color: var(--text-main);
+            border-color: var(--accent-color);
+        }
+        .sub-tab-btn.active {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
             color: white;
         }
         .selectors {
             display: flex;
             gap: 15px;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             flex-wrap: wrap;
+            align-items: flex-end;
         }
         .select-group {
             display: flex;
@@ -69,7 +104,7 @@
             padding: 8px 16px;
             border-radius: 6px;
             font-size: 14px;
-            min-width: 220px;
+            min-width: 240px;
             cursor: pointer;
         }
         .panel { display: none; }
@@ -98,10 +133,17 @@
         tr.unavailable {
             opacity: 0.4;
         }
+        tr.rank-first td {
+            color: var(--gold-color);
+        }
         
         .no-data {
             text-align: center;
             padding: 40px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        .muted-cell {
             color: var(--text-muted);
             font-style: italic;
         }
@@ -128,7 +170,7 @@
         }
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
             gap: 20px;
         }
         .about-content {
@@ -138,30 +180,54 @@
         .about-content p {
             margin-bottom: 15px;
         }
+        .about-content a {
+            color: var(--link-color);
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('leaderboard-tab')">Leaderboard</button>
-        <button class="tab-btn" onclick="switchTab('stats-tab')">Statistics</button>
-        <button class="tab-btn" onclick="switchTab('about-tab')">About</button>
+        <button class="tab-btn active" onclick="switchTab('recent-tab', this)">Recent</button>
+        <button class="tab-btn" onclick="switchTab('leaderboard-tab', this)">Leaderboard</button>
+        <button class="tab-btn" onclick="switchTab('race-records-tab', this)">Race Records</button>
+        <button class="tab-btn" onclick="switchTab('stats-tab', this)">Top Players</button>
+        <button class="tab-btn" onclick="switchTab('about-tab', this)">About</button>
     </div>
 
     <div id="loading" class="loading">Loading records matrix...</div>
 
-    <div id="leaderboard-tab" class="panel active">
+    <!-- RECENT TAB -->
+    <div id="recent-tab" class="panel active">
+        <div class="section-title">Recent Records (Last 20)</div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Race Track</th>
+                        <th>Player</th>
+                        <th>Rank</th>
+                        <th>Time</th>
+                        <th>Date</th>
+                        <th>Vehicle</th>
+                    </tr>
+                </thead>
+                <tbody id="recentBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- LEADERBOARD TAB -->
+    <div id="leaderboard-tab" class="panel">
         <div class="selectors">
             <div class="select-group">
                 <label for="raceSelect">Race Track</label>
                 <select id="raceSelect" onchange="handleRaceChange()"></select>
             </div>
-            <div class="select-group">
-                <label for="vehicleSelect">Vehicle</label>
-                <select id="vehicleSelect" onchange="updateLeaderboardView()"></select>
-            </div>
         </div>
+
+        <div id="leaderboardVehicleTabs" class="sub-tabs"></div>
 
         <div class="section-title">Leaderboard</div>
         <div class="table-wrapper">
@@ -197,6 +263,29 @@
         </div>
     </div>
 
+    <!-- RACE RECORDS TAB -->
+    <div id="race-records-tab" class="panel">
+        <div id="raceRecordsVehicleTabs" class="sub-tabs"></div>
+
+        <div class="section-title" id="raceRecordsTitle">Race Records (#1 Holders)</div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Race Track</th>
+                        <th>Player</th>
+                        <th>Time</th>
+                        <th>Best Lap</th>
+                        <th>Date</th>
+                        <th>Proof</th>
+                    </tr>
+                </thead>
+                <tbody id="raceRecordsBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TOP PLAYERS (STATISTICS) TAB -->
     <div id="stats-tab" class="panel">
         <div class="stats-grid">
             <div>
@@ -208,6 +297,7 @@
                                 <th>Rank</th>
                                 <th>Player</th>
                                 <th>Records</th>
+                                <th>Share</th>
                             </tr>
                         </thead>
                         <tbody id="velociStatsBody"></tbody>
@@ -224,6 +314,7 @@
                                 <th>Rank</th>
                                 <th>Player</th>
                                 <th>Records</th>
+                                <th>Share</th>
                             </tr>
                         </thead>
                         <tbody id="slfStatsBody"></tbody>
@@ -250,6 +341,7 @@
         </div>
     </div>
 
+    <!-- ABOUT TAB -->
     <div id="about-tab" class="panel">
         <div class="section-title">About This Leaderboard</div>
         <div class="about-content">
@@ -290,15 +382,29 @@
         "Freefall", "Louvre Launch", "Tourist Trap", "Arc de Triomphe", "Necro Modellista", "Evening Mass",
         "Shinjuku Speedway", "Ouroboros", "Sonic Waves", "Tribulation", "Hangtime", "Clouded Vision", "Bullet Train II"
     ];
+
+    // --- CUSTOM VEHICLE ORDER CONFIGURATION ---
+    // Vehicles listed here appear first in the Leaderboard vehicle tabs.
+    const PRIORITY_VEHICLE_ORDER = ["Veloci", "SLF450x"];
+
+    // --- RACE RECORDS TAB VEHICLES ---
+    // Add or remove vehicle names here to control which vehicle tabs appear in the "Race Records" tab.
+    const RACE_RECORDS_VEHICLES = ["Veloci", "SLF450x"];
     
     let rawRecords = [];
     let uniqueRaces = [];
+    let selectedLeaderboardVehicle = "";
+    let selectedRaceRecordsVehicle = RACE_RECORDS_VEHICLES[0] || "";
 
-    function switchTab(tabId) {
+    function switchTab(tabId, btnEl) {
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tabs .tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.add('active');
-        if(event) event.target.classList.add('active');
+        if (btnEl) {
+            btnEl.classList.add('active');
+        } else if (event && event.target) {
+            event.target.classList.add('active');
+        }
     }
 
     // Safely parse dd/mm/yyyy into true Date Object
@@ -358,6 +464,35 @@
         return parseFloat(parts[0]);
     }
 
+    function sortVehiclesByPriority(vehicles) {
+        return [...vehicles].sort((a, b) => {
+            const idxA = PRIORITY_VEHICLE_ORDER.indexOf(a);
+            const idxB = PRIORITY_VEHICLE_ORDER.indexOf(b);
+            if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+            if (idxA !== -1) return -1;
+            if (idxB !== -1) return 1;
+            return a.localeCompare(b);
+        });
+    }
+
+    function getCleanLeaderboard(race, vehicle) {
+        let filteredMatches = rawRecords.filter(r => r.Race === race && r.Vehicle === vehicle);
+        let standingMatches = [...filteredMatches].sort((a, b) => parseTimeToSeconds(a.Time) - parseTimeToSeconds(b.Time));
+        let uniquePlayersMap = new Map();
+        standingMatches.forEach(record => {
+            if (!uniquePlayersMap.has(record.Player)) {
+                uniquePlayersMap.set(record.Player, record);
+            }
+        });
+        return Array.from(uniquePlayersMap.values());
+    }
+
+    function getPlayerRank(race, vehicle, player) {
+        const leaderboard = getCleanLeaderboard(race, vehicle);
+        const idx = leaderboard.findIndex(r => r.Player === player);
+        return idx !== -1 ? idx + 1 : null;
+    }
+
     async function initData() {
         const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR5jIHEMmalrYcKUIKYb7HddK2MHfVT15BmFKvmElLAoNUU8cp_ZxW_63n3A7WuycX6R_Stffk18dHv/pub?gid=0&single=true&output=csv'; 
         
@@ -373,27 +508,19 @@
             
             uniqueRaces = finalRaceOrder.concat(extraSheetRaces);
             populateDropdown('raceSelect', uniqueRaces);
+            
+            renderRecentTab();
             handleRaceChange();
+            renderRaceRecordsTabs();
+            renderRaceRecordsView();
+            calculateGlobalStatistics();
             
             document.getElementById('loading').style.display = 'none';
-            calculateGlobalStatistics();
             
         } catch (error) {
             document.getElementById('loading').innerText = "Failed to load dataset. Check your published constraints.";
             console.error(error);
         }
-    }
-
-    // Handles filtering the vehicles dropdown based on what's matching the current race selection
-    function handleRaceChange() {
-        const targetRace = document.getElementById('raceSelect').value;
-        
-        // Find all vehicles used on this track
-        let raceRecords = rawRecords.filter(r => r.Race === targetRace);
-        let validVehicles = [...new Set(raceRecords.map(r => r.Vehicle))].filter(v => v && v !== "Vehicle").sort();
-        
-        populateDropdown('vehicleSelect', validVehicles);
-        updateLeaderboardView();
     }
 
     function populateDropdown(elementId, items) {
@@ -408,9 +535,102 @@
         return `<a class="proof-link" href="${proofUrl}" target="_blank" rel="noopener noreferrer">Watch Video ↗</a>`;
     }
 
+    // --- RECENT TAB ---
+    function renderRecentTab() {
+        const recentBody = document.getElementById('recentBody');
+        const validRecords = rawRecords.filter(r => r.Race && r.Race !== "Race" && r.Player && r.Date);
+
+        if (validRecords.length === 0) {
+            recentBody.innerHTML = `<tr><td colspan="6" class="no-data">No recent records found.</td></tr>`;
+            return;
+        }
+
+        const raceOrderIndex = new Map();
+        uniqueRaces.forEach((race, idx) => raceOrderIndex.set(race, idx));
+
+        const sortedRecent = [...validRecords].sort((a, b) => {
+            const dateDiff = parseCustomDate(b.Date) - parseCustomDate(a.Date);
+            if (dateDiff !== 0) return dateDiff;
+
+            const idxA = raceOrderIndex.has(a.Race) ? raceOrderIndex.get(a.Race) : Infinity;
+            const idxB = raceOrderIndex.has(b.Race) ? raceOrderIndex.get(b.Race) : Infinity;
+            return idxA - idxB;
+        });
+
+        const top20 = sortedRecent.slice(0, 20);
+
+        recentBody.innerHTML = top20.map(r => {
+            const rank = getPlayerRank(r.Race, r.Vehicle, r.Player);
+            const rankText = rank !== null ? `#${rank}` : '-';
+            const isAvailable = String(r.Availability).trim().toUpperCase() !== 'FALSE';
+            const classes = [];
+            if (rank === 1) classes.push('rank-first');
+            if (!isAvailable) classes.push('unavailable');
+            const rowClass = classes.length > 0 ? `class="${classes.join(' ')}"` : '';
+
+            return `
+                <tr ${rowClass}>
+                    <td>${r.Race}</td>
+                    <td>${r.Player}</td>
+                    <td><strong>${rankText}</strong></td>
+                    <td>${r.Time}</td>
+                    <td>${r.Date}</td>
+                    <td>${r.Vehicle}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // --- LEADERBOARD TAB ---
+    function handleRaceChange() {
+        const targetRace = document.getElementById('raceSelect').value;
+        const vehicleTabsEl = document.getElementById('leaderboardVehicleTabs');
+        
+        // Find all vehicles used on this track and sort by priority (Veloci, SLF450x, others)
+        let raceRecords = rawRecords.filter(r => r.Race === targetRace);
+        let validVehicles = [...new Set(raceRecords.map(r => r.Vehicle))].filter(v => v && v !== "Vehicle");
+        validVehicles = sortVehiclesByPriority(validVehicles);
+        
+        if (validVehicles.length === 0) {
+            selectedLeaderboardVehicle = "";
+            vehicleTabsEl.innerHTML = `<span class="muted-cell">No vehicles recorded on this track yet.</span>`;
+            updateLeaderboardView();
+            return;
+        }
+
+        // Default to Veloci if present on this track, otherwise first available vehicle
+        if (validVehicles.includes("Veloci")) {
+            selectedLeaderboardVehicle = "Veloci";
+        } else {
+            selectedLeaderboardVehicle = validVehicles[0];
+        }
+
+        renderLeaderboardVehicleTabs(targetRace, validVehicles);
+        updateLeaderboardView();
+    }
+
+    function renderLeaderboardVehicleTabs(targetRace, validVehicles) {
+        const vehicleTabsEl = document.getElementById('leaderboardVehicleTabs');
+        vehicleTabsEl.innerHTML = validVehicles.map(vehicle => {
+            const count = getCleanLeaderboard(targetRace, vehicle).length;
+            const activeClass = vehicle === selectedLeaderboardVehicle ? 'active' : '';
+            const safeVehicle = vehicle.replace(/'/g, "\\'");
+            return `<button class="sub-tab-btn ${activeClass}" onclick="selectLeaderboardVehicle('${safeVehicle}')">${vehicle} (${count})</button>`;
+        }).join('');
+    }
+
+    function selectLeaderboardVehicle(vehicle) {
+        selectedLeaderboardVehicle = vehicle;
+        const targetRace = document.getElementById('raceSelect').value;
+        let raceRecords = rawRecords.filter(r => r.Race === targetRace);
+        let validVehicles = sortVehiclesByPriority([...new Set(raceRecords.map(r => r.Vehicle))].filter(v => v && v !== "Vehicle"));
+        renderLeaderboardVehicleTabs(targetRace, validVehicles);
+        updateLeaderboardView();
+    }
+
     function updateLeaderboardView() {
         const targetRace = document.getElementById('raceSelect').value;
-        const targetVehicle = document.getElementById('vehicleSelect').value;
+        const targetVehicle = selectedLeaderboardVehicle;
 
         let filteredMatches = rawRecords.filter(r => r.Race === targetRace && r.Vehicle === targetVehicle);
         
@@ -425,13 +645,11 @@
         }
 
         // --- HISTORY PROGRESSION ENGINE ---
-        // 1. Sort all matches globally from oldest date to newest date first
         let chronologicalRuns = [...filteredMatches].sort((a, b) => parseCustomDate(a.Date) - parseCustomDate(b.Date));
         
         let progressiveHistory = [];
         let runningRecordSeconds = Infinity;
 
-        // 2. Step through time. Only append records that genuinely beat the previous best time
         chronologicalRuns.forEach(run => {
             let currentSeconds = parseTimeToSeconds(run.Time);
             if (currentSeconds < runningRecordSeconds) {
@@ -440,10 +658,8 @@
             }
         });
 
-        // 3. Reverse the array so that the newest record is positioned at the top of the table
         progressiveHistory.reverse();
 
-        // Render History View
         if (progressiveHistory.length === 0) {
             histBody.innerHTML = `<tr><td colspan="5" class="no-data">No record history tracked.</td></tr>`;
         } else {
@@ -463,15 +679,7 @@
         }
 
         // --- CURRENT STANDINGS (PERSONAL BESTS) ENGINE ---
-        let standingMatches = [...filteredMatches].sort((a, b) => parseTimeToSeconds(a.Time) - parseTimeToSeconds(b.Time));
-        let uniquePlayersMap = new Map();
-        standingMatches.forEach(record => {
-            if (!uniquePlayersMap.has(record.Player)) {
-                uniquePlayersMap.set(record.Player, record);
-            }
-        });
-
-        let cleanLeaderboard = Array.from(uniquePlayersMap.values());
+        let cleanLeaderboard = getCleanLeaderboard(targetRace, targetVehicle);
         
         let rank = 1;
         lbBody.innerHTML = cleanLeaderboard.map(r => {
@@ -490,12 +698,69 @@
         }).join('');
     }
 
+    // --- RACE RECORDS TAB ---
+    function renderRaceRecordsTabs() {
+        const tabsEl = document.getElementById('raceRecordsVehicleTabs');
+        tabsEl.innerHTML = RACE_RECORDS_VEHICLES.map(vehicle => {
+            const activeClass = vehicle === selectedRaceRecordsVehicle ? 'active' : '';
+            const safeVehicle = vehicle.replace(/'/g, "\\'");
+            return `<button class="sub-tab-btn ${activeClass}" onclick="selectRaceRecordsVehicle('${safeVehicle}')">${vehicle}</button>`;
+        }).join('');
+    }
+
+    function selectRaceRecordsVehicle(vehicle) {
+        selectedRaceRecordsVehicle = vehicle;
+        renderRaceRecordsTabs();
+        renderRaceRecordsView();
+    }
+
+    function renderRaceRecordsView() {
+        const tbody = document.getElementById('raceRecordsBody');
+        const titleEl = document.getElementById('raceRecordsTitle');
+        const vehicle = selectedRaceRecordsVehicle;
+
+        titleEl.innerText = `Race Records: ${vehicle} (#1 Holders)`;
+
+        tbody.innerHTML = uniqueRaces.map(race => {
+            const leaderboard = getCleanLeaderboard(race, vehicle);
+            if (leaderboard.length === 0) {
+                return `
+                    <tr>
+                        <td>${race}</td>
+                        <td class="muted-cell">-</td>
+                        <td class="muted-cell">-</td>
+                        <td class="muted-cell">-</td>
+                        <td class="muted-cell">-</td>
+                        <td class="muted-cell">-</td>
+                    </tr>
+                `;
+            }
+
+            const top = leaderboard[0];
+            const isAvailable = String(top.Availability).trim().toUpperCase() !== 'FALSE';
+            const rowClass = isAvailable ? '' : 'class="unavailable"';
+
+            return `
+                <tr ${rowClass}>
+                    <td>${race}</td>
+                    <td>${top.Player}</td>
+                    <td>${top.Time}</td>
+                    <td>${top["Best Lap"]}</td>
+                    <td>${top.Date}</td>
+                    <td>${getProofCell(top.Proof)}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // --- TOP PLAYERS (STATISTICS) TAB ---
     function calculateGlobalStatistics() {
         let velociHolders = {};
         let slfHolders = {};
+        let velociTotalRecords = 0;
+        let slfTotalRecords = 0;
         let mapPresenceMap = new Map();
 
-        // Scan all unique tracks to compile dynamic unique vehicle arrays
         let allVehicles = [...new Set(rawRecords.map(r => r.Vehicle))].filter(v => v && v !== "Vehicle");
 
         uniqueRaces.forEach(race => {
@@ -508,9 +773,11 @@
 
                     if (vehicle === "Veloci") {
                         velociHolders[topRecord.Player] = (velociHolders[topRecord.Player] || 0) + 1;
+                        velociTotalRecords++;
                     }
                     if (vehicle === "SLF450x") {
                         slfHolders[topRecord.Player] = (slfHolders[topRecord.Player] || 0) + 1;
+                        slfTotalRecords++;
                     }
                 }
             });
@@ -525,8 +792,8 @@
             }
         });
 
-        renderStatBoard('velociStatsBody', velociHolders);
-        renderStatBoard('slfStatsBody', slfHolders);
+        renderStatBoard('velociStatsBody', velociHolders, velociTotalRecords);
+        renderStatBoard('slfStatsBody', slfHolders, slfTotalRecords);
 
         let presenceArray = [];
         mapPresenceMap.forEach((racesSet, player) => {
@@ -553,25 +820,29 @@
         }
     }
 
-    function renderStatBoard(tbodyId, dataObject) {
+    function renderStatBoard(tbodyId, dataObject, totalCategoryRecords) {
         const tbody = document.getElementById(tbodyId);
         let sortedArray = Object.keys(dataObject).map(player => {
             return { name: player, count: dataObject[player] };
         }).sort((a, b) => b.count - a.count);
 
         if (sortedArray.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" class="no-data">No records held.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="no-data">No records held.</td></tr>`;
             return;
         }
 
         let rank = 1;
-        tbody.innerHTML = sortedArray.map(row => `
-            <tr>
-                <td><strong>#${rank++}</strong></td>
-                <td>${row.name}</td>
-                <td>${row.count}</td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = sortedArray.map(row => {
+            const share = totalCategoryRecords > 0 ? (row.count / totalCategoryRecords) * 100 : 0;
+            return `
+                <tr>
+                    <td><strong>#${rank++}</strong></td>
+                    <td>${row.name}</td>
+                    <td>${row.count}</td>
+                    <td>${share.toFixed(2)}%</td>
+                </tr>
+            `;
+        }).join('');
     }
 
     window.onload = initData;
