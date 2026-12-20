@@ -133,8 +133,21 @@
         tr.unavailable {
             opacity: 0.4;
         }
-        tr.rank-first td {
+        td.rank-first {
             color: var(--gold-color);
+        }
+        tr.group-header td {
+            background-color: #252529;
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.03em;
+            border-top: 2px solid var(--accent-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 16px;
+        }
+        tr.group-header:hover td {
+            background-color: #252529;
         }
         
         .no-data {
@@ -364,24 +377,41 @@
 </div>
 
 <script>
-    // --- CUSTOM TRACK ORDER CONFIGURATION ---
-    // Add your race track names here in the exact order you want them to appear.
+    // --- CUSTOM TRACK ORDER & GROUPS CONFIGURATION ---
+    // Add your race track names here in the exact groups and order you want them to appear.
     // Make sure the spelling matches your spreadsheet exactly.
-    const CUSTOM_RACE_ORDER = [
-        // LA
-        "Initiation", "Welcome to the Club", "Takeoff Time", "Triple Threat", "Freeway Rally", "Corner Cutter", "Hollywood Hysteria", "Drag", "Cheaters Never Win", "Unexpected Guests",
-        "Showdown", "Weight Training", "Flight to the Finish", "Block Party", "Slipstream Chicanes", "Crossover", "Droppin' Knowledge", "Stage V - Traction", "Stage VI - Apex",
-        // Paris
-        "Eiffel Visions", "Rooftop Vistas", "Twin Turbo", "Rollercoaster", "Seine Insane", "Swerve", "Roundabout Run", "Over and Under", "The Art of Racing", "Few and Far Between",
-        "Monsoni Monsoon", "Catacomb Criminal", "Extortion", "View From Above", "Haul", "Stage III - Burn", "Stage IV - Turbo",
-        // Tokyo
-        "Shibuya Scramble", "Ricky's Revenge", "Red Herring", "Ichiro's Challenge", "The Real Deal", "Enigma", "Intuition", "Drifter's Playground", "Savant of Speed",
-        "Wisdom Gate", "Karma Rising", "8-9-3", "Oyabun", "Rite of Passage", "Enduro", "Stage I - Intake", "Stage II - Light",
-        // Circuits
-        "LA Turismo", "River Raid", "Runoff", "Arrivals & Departures", "Beverly Thrasher",
-        "Freefall", "Louvre Launch", "Tourist Trap", "Arc de Triomphe", "Necro Modellista", "Evening Mass",
-        "Shinjuku Speedway", "Ouroboros", "Sonic Waves", "Tribulation", "Hangtime", "Clouded Vision", "Bullet Train II"
+    const CUSTOM_RACE_GROUPS = [
+        {
+            title: "LA",
+            races: [
+                "Initiation", "Welcome to the Club", "Takeoff Time", "Triple Threat", "Freeway Rally", "Corner Cutter", "Hollywood Hysteria", "Drag", "Cheaters Never Win", "Unexpected Guests",
+                "Showdown", "Weight Training", "Flight to the Finish", "Block Party", "Slipstream Chicanes", "Crossover", "Droppin' Knowledge", "Stage V - Traction", "Stage VI - Apex"
+            ]
+        },
+        {
+            title: "Paris",
+            races: [
+                "Eiffel Visions", "Rooftop Vistas", "Twin Turbo", "Rollercoaster", "Seine Insane", "Swerve", "Roundabout Run", "Over and Under", "The Art of Racing", "Few and Far Between",
+                "Monsoni Monsoon", "Catacomb Criminal", "Extortion", "View From Above", "Haul", "Stage III - Burn", "Stage IV - Turbo"
+            ]
+        },
+        {
+            title: "Tokyo",
+            races: [
+                "Shibuya Scramble", "Ricky's Revenge", "Red Herring", "Ichiro's Challenge", "The Real Deal", "Enigma", "Intuition", "Drifter's Playground", "Savant of Speed",
+                "Wisdom Gate", "Karma Rising", "8-9-3", "Oyabun", "Rite of Passage", "Enduro", "Stage I - Intake", "Stage II - Light"
+            ]
+        },
+        {
+            title: "Circuits",
+            races: [
+                "LA Turismo", "River Raid", "Runoff", "Arrivals & Departures", "Beverly Thrasher",
+                "Freefall", "Louvre Launch", "Tourist Trap", "Arc de Triomphe", "Necro Modellista", "Evening Mass",
+                "Shinjuku Speedway", "Ouroboros", "Sonic Waves", "Tribulation", "Hangtime", "Clouded Vision", "Bullet Train II"
+            ]
+        }
     ];
+    const CUSTOM_RACE_ORDER = CUSTOM_RACE_GROUPS.flatMap(g => g.races);
 
     // --- CUSTOM VEHICLE ORDER CONFIGURATION ---
     // Vehicles listed here appear first in the Leaderboard vehicle tabs.
@@ -563,16 +593,14 @@
             const rank = getPlayerRank(r.Race, r.Vehicle, r.Player);
             const rankText = rank !== null ? `#${rank}` : '-';
             const isAvailable = String(r.Availability).trim().toUpperCase() !== 'FALSE';
-            const classes = [];
-            if (rank === 1) classes.push('rank-first');
-            if (!isAvailable) classes.push('unavailable');
-            const rowClass = classes.length > 0 ? `class="${classes.join(' ')}"` : '';
+            const rowClass = !isAvailable ? 'class="unavailable"' : '';
+            const rankClass = rank === 1 ? 'class="rank-first"' : '';
 
             return `
                 <tr ${rowClass}>
                     <td>${r.Race}</td>
                     <td>${r.Player}</td>
-                    <td><strong>${rankText}</strong></td>
+                    <td ${rankClass}><strong>${rankText}</strong></td>
                     <td>${r.Time}</td>
                     <td>${r.Date}</td>
                     <td>${r.Vehicle}</td>
@@ -714,6 +742,37 @@
         renderRaceRecordsView();
     }
 
+    function renderRaceRecordRow(race, vehicle) {
+        const leaderboard = getCleanLeaderboard(race, vehicle);
+        if (leaderboard.length === 0) {
+            return `
+                <tr>
+                    <td>${race}</td>
+                    <td class="muted-cell">-</td>
+                    <td class="muted-cell">-</td>
+                    <td class="muted-cell">-</td>
+                    <td class="muted-cell">-</td>
+                    <td class="muted-cell">-</td>
+                </tr>
+            `;
+        }
+
+        const top = leaderboard[0];
+        const isAvailable = String(top.Availability).trim().toUpperCase() !== 'FALSE';
+        const rowClass = isAvailable ? '' : 'class="unavailable"';
+
+        return `
+            <tr ${rowClass}>
+                <td>${race}</td>
+                <td>${top.Player}</td>
+                <td>${top.Time}</td>
+                <td>${top["Best Lap"]}</td>
+                <td>${top.Date}</td>
+                <td>${getProofCell(top.Proof)}</td>
+            </tr>
+        `;
+    }
+
     function renderRaceRecordsView() {
         const tbody = document.getElementById('raceRecordsBody');
         const titleEl = document.getElementById('raceRecordsTitle');
@@ -721,36 +780,19 @@
 
         titleEl.innerText = `Race Records: ${vehicle} (#1 Holders)`;
 
-        tbody.innerHTML = uniqueRaces.map(race => {
-            const leaderboard = getCleanLeaderboard(race, vehicle);
-            if (leaderboard.length === 0) {
-                return `
-                    <tr>
-                        <td>${race}</td>
-                        <td class="muted-cell">-</td>
-                        <td class="muted-cell">-</td>
-                        <td class="muted-cell">-</td>
-                        <td class="muted-cell">-</td>
-                        <td class="muted-cell">-</td>
-                    </tr>
-                `;
-            }
+        let html = '';
+        CUSTOM_RACE_GROUPS.forEach(group => {
+            html += `<tr class="group-header"><td colspan="6">${group.title}</td></tr>`;
+            html += group.races.map(race => renderRaceRecordRow(race, vehicle)).join('');
+        });
 
-            const top = leaderboard[0];
-            const isAvailable = String(top.Availability).trim().toUpperCase() !== 'FALSE';
-            const rowClass = isAvailable ? '' : 'class="unavailable"';
+        const extraRaces = uniqueRaces.filter(race => !CUSTOM_RACE_ORDER.includes(race));
+        if (extraRaces.length > 0) {
+            html += `<tr class="group-header"><td colspan="6">Other</td></tr>`;
+            html += extraRaces.map(race => renderRaceRecordRow(race, vehicle)).join('');
+        }
 
-            return `
-                <tr ${rowClass}>
-                    <td>${race}</td>
-                    <td>${top.Player}</td>
-                    <td>${top.Time}</td>
-                    <td>${top["Best Lap"]}</td>
-                    <td>${top.Date}</td>
-                    <td>${getProofCell(top.Proof)}</td>
-                </tr>
-            `;
-        }).join('');
+        tbody.innerHTML = html;
     }
 
     // --- TOP PLAYERS (STATISTICS) TAB ---
