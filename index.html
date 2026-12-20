@@ -202,8 +202,8 @@
 
 <div class="container">
     <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('recent-tab', this)">Recent</button>
-        <button class="tab-btn" onclick="switchTab('leaderboard-tab', this)">Leaderboard</button>
+        <button class="tab-btn" onclick="switchTab('recent-tab', this)">Recent</button>
+        <button class="tab-btn active" onclick="switchTab('leaderboard-tab', this)">Leaderboard</button>
         <button class="tab-btn" onclick="switchTab('race-records-tab', this)">Race Records</button>
         <button class="tab-btn" onclick="switchTab('stats-tab', this)">Top Players</button>
         <button class="tab-btn" onclick="switchTab('about-tab', this)">About</button>
@@ -212,7 +212,7 @@
     <div id="loading" class="loading">Loading records matrix...</div>
 
     <!-- RECENT TAB -->
-    <div id="recent-tab" class="panel active">
+    <div id="recent-tab" class="panel">
         <div class="section-title">Recent Records</div>
         <div class="table-wrapper">
             <table>
@@ -232,7 +232,7 @@
     </div>
 
     <!-- LEADERBOARD TAB -->
-    <div id="leaderboard-tab" class="panel">
+    <div id="leaderboard-tab" class="panel active">
         <div class="selectors">
             <div class="select-group">
                 <label for="raceSelect">Race Track</label>
